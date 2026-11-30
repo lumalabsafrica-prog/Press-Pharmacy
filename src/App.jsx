@@ -54,7 +54,8 @@ function CareForSomeone({onBack}){const[recipient,setRecipient]=useState("");con
  const[theme,setTheme]=useState(()=>{try{return localStorage.getItem("press-care-theme")==="dark"?"dark":"light"}catch{return"light"}});
  useEffect(()=>{try{localStorage.setItem("press-care-theme",theme)}catch{}},[theme]);
  const[screenKey,setScreenKey]=useState(0);
- const chooseUserType=type=>{setUserType(type);try{localStorage.setItem("press-care-user-type",type)}catch{}setOnboarding(false)};\n const go=tab=>{setCareForSomeone(false);setActiveTab(tab);setShowSettings(false);setActiveCategory(null);setScreenKey(k=>k+1)};
+ const chooseUserType=type=>{setUserType(type);try{localStorage.setItem("press-care-user-type",type)}catch{}setOnboarding(false)};
+ const go=tab=>{setCareForSomeone(false);setActiveTab(tab);setShowSettings(false);setActiveCategory(null);setScreenKey(k=>k+1)};
  const openSettings=()=>{setShowSettings(true);setActiveCategory(null);setScreenKey(k=>k+1)};
  const openCategory=id=>{setActiveCategory(id);setScreenKey(k=>k+1)};
  const backToPharmacy=()=>{setActiveCategory(null);setScreenKey(k=>k+1)};
