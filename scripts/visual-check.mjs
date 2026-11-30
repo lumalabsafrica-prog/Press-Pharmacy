@@ -22,6 +22,7 @@ for (const device of devices) {
   page.on("pageerror", error => errors.push(error.message));
 
   await page.goto(baseURL, { waitUntil: "networkidle" });
+  await page.locator(".intro-splash").waitFor({ state: "detached", timeout: 6000 }).catch(() => {});
   await page.screenshot({ path: `playwright-results/${device.name}-home.png`, fullPage: true });
 
   const browseButton = page.getByRole("button", { name: /browse pharmacy/i });
