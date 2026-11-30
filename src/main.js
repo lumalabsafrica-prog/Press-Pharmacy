@@ -34,7 +34,7 @@ const categories = [
 document.querySelector("#app").innerHTML = `
   <div class="topline"><span>${icon("shield")} Caring for our community, every day</span><a href="#contact">Need help? Get in touch ${icon("arrow")}</a></div>
   <header class="header">
-    <a class="brand" href="#" aria-label="Press Care home"><span class="brand-mark">${icon("heart")}</span><span class="brand-copy"><strong>Press Care</strong><small>CARE WHEN IT MATTERS.</small></span></a>
+    <a class="brand" href="#" aria-label="Press Care home"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters"></a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">${icon("menu")}</button>
     <nav class="nav"><a href="#services">Our services</a><a href="#shop">Health essentials</a><a href="#about">About us</a><a href="#contact">Contact</a><a class="nav-cta" href="#contact">Talk to our team ${icon("arrow")}</a></nav>
   </header>
@@ -68,7 +68,7 @@ document.querySelector("#app").innerHTML = `
       <div class="contact-panel"><div class="panel-icon">${icon("heart")}</div><h3>Stay connected</h3><p>Leave your email and we'll keep you informed as Press Care grows.</p><form id="signup"><label class="sr-only" for="email">Email address</label><input id="email" type="email" placeholder="Your email address" required><button aria-label="Subscribe">→</button></form><small id="signup-note">No spam. Just thoughtful updates.</small></div>
     </section>
   </main>
-  <footer class="footer"><a class="brand footer-brand" href="#"><span class="brand-mark">${icon("heart")}</span><span class="brand-copy"><strong>Press Care</strong><small>CARE WHEN IT MATTERS.</small></span></a><span>© ${new Date().getFullYear()} Press Care. All rights reserved.</span><a href="#">Back to top ↑</a></footer>
+  <footer class="footer"><a class="brand footer-brand" href="#"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters"></a><span>© ${new Date().getFullYear()} Press Care. All rights reserved.</span><a href="#">Back to top ↑</a></footer>
 `;
 
 const menuButton = document.querySelector(".menu-toggle");
