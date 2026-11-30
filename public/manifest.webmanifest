@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Press Care Pharmacy and Clinic Services",
+  "short_name": "Press Care",
+  "description": "Care when it matters. Pharmacy and clinic services.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f6f1",
+  "theme_color": "#073b43",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
