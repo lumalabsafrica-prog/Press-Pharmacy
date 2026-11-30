@@ -47,5 +47,11 @@ export default function App(){
    <section className="contact-section" id="contact"><div className="contact-main"><Eyebrow>LET'S TALK</Eyebrow><h2>We're here<br/>to <em>listen.</em></h2><p>Have a question or need help finding the right service? Reach out to our team.</p><div className="contact-details"><div><Icon name="phone"/> Contact details coming soon</div><div><Icon name="pin"/> Visit information coming soon</div></div></div><div className="contact-panel"><div className="panel-icon"><Icon name="heart"/></div><h3>Stay connected</h3><p>We’re preparing more ways to reach and hear from our community. Check back soon for updates from Press Care.</p><div className="coming-soon"><span/> More ways to connect are coming soon</div><a className="panel-link" href="#services">Explore our services <span>→</span></a></div></section>
   </main>
   <footer className="footer"><a className="brand footer-brand" href="#"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters"/></a><span>© {new Date().getFullYear()} Press Care. All rights reserved.</span><a href="#">Back to top ↑</a></footer>
+  <nav className="bottom-dock" aria-label="Quick navigation">
+   <a href="#main-content" className="dock-link"><Icon name="home"/><span>Home</span></a>
+   <a href="#shop" className="dock-link"><Icon name="pill"/><span>Pharmacy</span></a>
+   <a href="#contact" className="dock-link"><Icon name="calendar"/><span>Appointments</span></a>
+   <a href="#about" className="dock-link"><Icon name="user"/><span>Profile</span></a>
+  </nav>
  </>;
 }
