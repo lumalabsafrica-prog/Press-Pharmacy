@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./style.css";
 
 const paths = {
@@ -15,8 +15,16 @@ const services=[["pill","Pharmacy services","Everyday health essentials and frie
 const categories=[["activity","Cold, flu & pain","Everyday symptom support"],["heart","Wellness","Vitamins and wellbeing"],["baby","Mother & child","Care for growing families"],["shield","Personal care","Daily health essentials"]];
 export default function App(){
  const [menuOpen,setMenuOpen]=useState(false);
+ const [introVisible,setIntroVisible]=useState(true);
+ useEffect(()=>{ const timer=window.setTimeout(()=>setIntroVisible(false),3300); return ()=>window.clearTimeout(timer); },[]);
  const closeMenu=()=>setMenuOpen(false);
  return <>
+  {introVisible && <div className="intro-splash" role="status" aria-label="Press Care loading">
+   <div className="intro-logo-stage">
+    <div className="intro-emblem"><img src="/press-care-logo.webp" alt="" /></div>
+    <div className="intro-wordmark"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters" /></div>
+   </div>
+  </div>}
   <a className="skip-link" href="#main-content">Skip to content</a>
   <div className="topline"><span><Icon name="shield"/> Caring for our community, every day</span><a href="#contact">Need help? Get in touch <Icon name="arrow"/></a></div>
   <header className="header">
