@@ -65,7 +65,7 @@ document.querySelector("#app").innerHTML = `
     </section>
     <section class="promise-section"><div class="promise-mark">✳</div><div><div class="eyebrow dark">THE PRESS CARE PROMISE</div><h2>Healthcare should feel<br><em>human. Always.</em></h2></div><p>We want every person who reaches out to feel welcomed, respected and supported. That's what “Care when it matters” means to us.</p></section>
     <section class="contact-section" id="contact"><div class="contact-main"><div class="eyebrow"><i></i> LET'S TALK</div><h2>We're here<br>to <em>listen.</em></h2><p>Have a question or need help finding the right service? Reach out to our team.</p><div class="contact-details"><div>${icon("phone")} Contact details coming soon</div><div>${icon("pin")} Visit information coming soon</div></div></div>
-      <div class="contact-panel"><div class="panel-icon">${icon("heart")}</div><h3>Stay connected</h3><p>Leave your email and we'll keep you informed as Press Care grows.</p><form id="signup"><label class="sr-only" for="email">Email address</label><input id="email" type="email" placeholder="Your email address" required><button aria-label="Subscribe">→</button></form><small id="signup-note">No spam. Just thoughtful updates.</small></div>
+      <div class="contact-panel"><div class="panel-icon">${icon("heart")}</div><h3>Stay connected</h3><p>We’re preparing more ways to reach and hear from our community. Check back soon for updates from Press Care.</p><div class="coming-soon"><span></span> More ways to connect are coming soon</div><a class="panel-link" href="#services">Explore our services <span>→</span></a></div>
     </section>
   </main>
   <footer class="footer"><a class="brand footer-brand" href="#"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters"></a><span>© ${new Date().getFullYear()} Press Care. All rights reserved.</span><a href="#">Back to top ↑</a></footer>
@@ -83,8 +83,4 @@ nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
   menuButton.setAttribute("aria-expanded", "false");
   menuButton.innerHTML = icon("menu");
 }));
-document.querySelector("#signup").addEventListener("submit", event => {
-  event.preventDefault();
-  document.querySelector("#signup-note").textContent = "Thanks for your interest. Updates will be available soon.";
-  event.target.reset();
-});
+
