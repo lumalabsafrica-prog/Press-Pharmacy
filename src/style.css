@@ -269,3 +269,55 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .theme-dark .theme-option.selected .theme-radio{border-color:#82c9ac}
 .theme-dark .theme-option.selected .theme-radio:after{background:#82c9ac}
 @media(prefers-reduced-motion:reduce){.theme-option,.profile-settings-button{transition:none}}
+
+
+/* Consistent screen structure and category navigation */
+.app-screen{width:100%;max-width:680px;margin:0 auto;padding:34px clamp(22px,5vw,34px) 42px}
+.screen-heading-block{display:block;margin:0 0 28px}
+.screen-heading-block .screen-kicker{margin:0 0 18px}
+.screen-heading-block h1{margin:0 0 16px}
+.screen-heading-block .screen-lede{margin:0;max-width:560px}
+.screen-heading-block .settings-back{margin-bottom:22px}
+.app-screen>h2{margin:28px 0 15px}
+.category-list{display:flex;flex-direction:column;border-top:1px solid #dce5dc;margin-top:28px}
+.category-row{width:100%;display:flex;align-items:center;gap:13px;padding:15px 0;border:0;border-bottom:1px solid #dce5dc;background:transparent;text-align:left;cursor:pointer;color:#347f70}
+.category-row .list-icon{width:46px;height:46px;flex:0 0 46px}
+.category-row-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.category-row-copy b{font-family:'Playfair Display',serif;font-size:17px;font-weight:600;color:#214b49}
+.category-row-copy small{font-size:10px;color:#87978e}
+.category-row-index{font-size:9px;letter-spacing:.1em;color:#a1b2a7}
+.category-row .list-arrow{font-size:22px}
+.category-row:hover .list-arrow{transform:translateX(3px)}
+.category-search{height:50px;display:flex;align-items:center;gap:11px;padding:0 14px;border:1px solid #dce7dd;border-radius:12px;background:#fff;color:#4b9587;margin:8px 0 30px}
+.category-search svg{width:18px;height:18px;flex:0 0 18px}
+.category-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#214b49;font-size:12px}
+.category-search:focus-within{border-color:#4b9587;box-shadow:0 0 0 3px #4b95871c}
+.topic-list{border-top:1px solid #dce5dc}
+.topic-row{min-height:58px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #dce5dc}
+.topic-number{font-size:9px;color:#9aada2;letter-spacing:.1em}
+.topic-row b{flex:1;font-size:12px;color:#315c58}
+.appointment-cards{display:grid;gap:13px;margin-top:26px}
+.appointment-feature{display:flex;align-items:flex-start;gap:14px;padding:18px;border:1px solid #dce7dd;border-radius:14px;background:#fff}
+.appointment-feature>div{min-width:0}
+.appointment-feature b{display:block;font-family:'Playfair Display',serif;font-size:18px;color:#214b49}
+.appointment-feature p{font-size:11px;line-height:1.7;color:#84958c;margin:7px 0}
+.feature-status{display:inline-block;margin-top:4px;padding:6px 9px;border-radius:20px;background:#eaf2eb;color:#648777;font-size:9px;font-weight:600}
+.profile-screen .screen-heading-block{margin-top:0}
+.profile-screen .profile-avatar{margin-bottom:23px}
+.theme-light .app-header{background:#f8f8f4}
+.app-header img{background:transparent;mix-blend-mode:multiply}
+.theme-dark .app-header{background:#101f22}
+.theme-dark .app-header img{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg)}
+.theme-dark .category-list,.theme-dark .category-row{border-color:#2b4140}
+.theme-dark .category-row-copy b,.theme-dark .topic-row b{color:#e0ece5}
+.theme-dark .category-row-copy small,.theme-dark .category-row-index,.theme-dark .topic-number{color:#9db2a8}
+.theme-dark .category-search{background:#192e30;border-color:#304747;color:#9bd2bb}
+.theme-dark .category-search input{color:#e1ece5}
+.theme-dark .category-search input::placeholder{color:#91a89d}
+.theme-dark .topic-list,.theme-dark .topic-row{border-color:#2b4140}
+.theme-dark .appointment-feature{background:#192e30;border-color:#304747}
+.theme-dark .appointment-feature b{color:#e1ece5}
+.theme-dark .appointment-feature p{color:#a0b5aa}
+.theme-dark .feature-status{background:#203a35;color:#b5d6c4}
+.theme-dark .category-row .list-icon{background:#203c3b;color:#9bd2bb}
+@media(max-width:380px){.app-screen{padding:30px 20px 36px}.category-row{gap:10px}.category-row-copy b{font-size:15px}}
