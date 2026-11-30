@@ -389,3 +389,25 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .theme-dark .panadol-copy>span{color:#a0b5aa}
 @media(max-width:380px){.care-photo-card{height:195px}.care-photo-copy b{font-size:20px}.panadol-image-wrap{height:100px}.panadol-feature{gap:11px;padding:10px}.panadol-copy b{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.care-photo-card>img{transition:none}}
+
+
+/* Home search: accessible live result panel */
+.home-search-wrap{position:relative;margin:0 0 28px;z-index:6}
+.home-search-wrap .home-search{margin:0}
+.search-clear{border:0;background:transparent;color:#64877d;font-size:22px;line-height:1;padding:5px;cursor:pointer}
+.home-search-results{position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:min(360px,48vh);overflow:auto;padding:6px;border:1px solid #dce9e3;border-radius:16px;background:#fff;box-shadow:0 16px 36px rgba(12,55,49,.16)}
+.home-search-result{width:100%;display:flex;align-items:center;gap:10px;padding:11px 9px;border:0;border-bottom:1px solid #edf2ee;background:transparent;text-align:left;color:#214b49;cursor:pointer}
+.home-search-result:last-child{border-bottom:0}
+.search-result-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:#e8f5f0;color:#16877e}
+.search-result-icon svg{width:17px;height:17px}
+.home-search-result>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.home-search-result b{font-size:11px;color:#214b49}
+.home-search-result small{font-size:9px;color:#87978e;line-height:1.4}
+.home-search-result em{font-size:8px;font-style:normal;color:#69978a;white-space:nowrap}
+.search-result-arrow{font-size:20px;color:#16877e}
+.search-empty{margin:0;padding:15px 12px;color:#758b80;font-size:10px;line-height:1.6}
+.theme-dark .home-search-results{background:#192e30;border-color:#304747}
+.theme-dark .home-search-result{border-color:#304747;color:#e1ece5}
+.theme-dark .home-search-result b{color:#e1ece5}
+.theme-dark .home-search-result small,.theme-dark .search-empty{color:#a0b5aa}
+.theme-dark .search-result-icon{background:#203c3b;color:#9bd2bb}
