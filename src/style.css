@@ -131,3 +131,35 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 @media(min-width:761px){.app-frame{box-shadow:0 0 60px #163f4012}.bottom-dock{border-radius:23px 23px 0 0}}
 @media(max-width:380px){.app-screen{padding:34px 22px 30px}.app-screen h1{font-size:49px}.screen-lede{font-size:13px}.dock-link{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.screen-viewport{animation:none}}
+
+
+/* Press Care: remove Android's default blue tap flash */
+.bottom-dock,
+.bottom-dock *,
+.dock-link,
+.dock-link svg {
+  -webkit-tap-highlight-color: transparent;
+  tap-highlight-color: transparent;
+}
+.bottom-dock .dock-link {
+  outline: none;
+  border-radius: 16px;
+  transition: color .22s ease, background-color .22s ease, transform .22s ease;
+}
+.bottom-dock .dock-link:active {
+  color: #ffffff;
+  background: rgba(105, 190, 164, .18);
+  transform: translateY(-2px) scale(.97);
+}
+.bottom-dock .dock-link:focus-visible {
+  outline: 2px solid #a8dfc9;
+  outline-offset: 2px;
+}
+.bottom-dock .dock-link[aria-current="page"],
+.bottom-dock .dock-link.active {
+  color: #ffffff;
+}
+.bottom-dock .dock-link[aria-current="page"] svg,
+.bottom-dock .dock-link.active svg {
+  filter: drop-shadow(0 0 5px rgba(168, 223, 201, .55));
+}
