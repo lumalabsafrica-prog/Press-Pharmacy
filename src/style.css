@@ -219,3 +219,53 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
   outline: none !important;
   box-shadow: none !important;
 }
+
+
+/* Profile settings and persistent light/dark appearance */
+.profile-settings-button{width:100%;display:flex;align-items:center;gap:13px;margin-top:18px;padding:16px 15px;border:1px solid #dce7dd;border-radius:14px;background:#fff;color:#347f70;text-align:left;cursor:pointer}
+.profile-settings-button>svg{width:21px;height:21px;flex:0 0 21px}
+.profile-settings-button>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:5px}
+.profile-settings-button b{font-size:12px;color:#214b49}
+.profile-settings-button small{font-size:10px;color:#87978e}
+.settings-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 32px;padding:8px 0;border:0;background:transparent;color:#4b8175;font-size:12px;font-weight:700;cursor:pointer}
+.settings-back svg{width:17px;height:17px}
+.settings-screen h2{margin-top:34px}
+.theme-options{display:grid;gap:12px;margin-top:17px}
+.theme-option{width:100%;display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #dce7dd;border-radius:14px;background:#fff;text-align:left;cursor:pointer;color:#214b49}
+.theme-option.selected{border-color:#4b9587;box-shadow:0 0 0 2px #4b95871c}
+.theme-preview{width:54px;height:54px;flex:0 0 54px;border-radius:12px;display:grid;place-items:center}
+.theme-preview svg{width:23px;height:23px}
+.light-preview{background:#f1f5ef;color:#438779}
+.dark-preview{background:#173b3d;color:#c3e5d3}
+.theme-option>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:5px}
+.theme-option b{font-size:12px}
+.theme-option small{font-size:10px;color:#87978e}
+.theme-radio{width:18px;height:18px;border:1.5px solid #a9bbb0;border-radius:50%;position:relative}
+.theme-option.selected .theme-radio{border-color:#347f70}
+.theme-option.selected .theme-radio:after{content:"";position:absolute;inset:4px;border-radius:50%;background:#347f70}
+.theme-dark{color-scheme:dark;background:#101f22}
+.theme-dark .app-header{background:#14292c;border-color:#294144}
+.theme-dark .app-header span{color:#9bbab0}
+.theme-dark .screen-viewport,.theme-dark .app-screen{background:#101f22;color:#e0ece5}
+.theme-dark .app-screen h1,.theme-dark .app-screen h2{color:#e4eee7}
+.theme-dark .app-screen h1 em{color:#8fcbb5}
+.theme-dark .screen-kicker{color:#8db6a7}
+.theme-dark .screen-lede,.theme-dark .small-note{color:#a0b5aa}
+.theme-dark .home-feature,.theme-dark .screen-list,.theme-dark .screen-list-card,.theme-dark .appointment-feature{border-color:#2b4140}
+.theme-dark .home-feature strong,.theme-dark .screen-list-card b,.theme-dark .appointment-feature b{color:#e0ece5}
+.theme-dark .home-feature span,.theme-dark .screen-list-card small,.theme-dark .appointment-feature p{color:#9db2a8}
+.theme-dark .feature-symbol,.theme-dark .list-icon,.theme-dark .profile-avatar{background:#203c3b;color:#9bd2bb}
+.theme-dark .quick-grid button,.theme-dark .profile-card,.theme-dark .profile-settings-button,.theme-dark .theme-option{background:#192e30;border-color:#304747;color:#a8d7c3}
+.theme-dark .quick-grid button b,.theme-dark .profile-card b,.theme-dark .profile-settings-button b,.theme-dark .theme-option b{color:#e1ece5}
+.theme-dark .quick-grid button span,.theme-dark .profile-card span,.theme-dark .profile-settings-button small,.theme-dark .theme-option small{color:#a0b5aa}
+.theme-dark .privacy-note{color:#a0b5aa}
+.theme-dark .status-panel{background:#203a35;color:#b5d6c4}
+.theme-dark .status-dot{background:#83c4a3}
+.theme-dark .bottom-dock{background:#09191c;box-shadow:0 -8px 28px #00000035}
+.theme-dark .bottom-dock:before{background:#101f22}
+.theme-dark .settings-back{color:#9bd2bb}
+.theme-dark .theme-option.selected{border-color:#82c9ac;box-shadow:0 0 0 2px #82c9ac22}
+.theme-dark .theme-radio{border-color:#78958a}
+.theme-dark .theme-option.selected .theme-radio{border-color:#82c9ac}
+.theme-dark .theme-option.selected .theme-radio:after{background:#82c9ac}
+@media(prefers-reduced-motion:reduce){.theme-option,.profile-settings-button{transition:none}}
