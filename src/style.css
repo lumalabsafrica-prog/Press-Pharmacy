@@ -321,3 +321,21 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .theme-dark .feature-status{background:#203a35;color:#b5d6c4}
 .theme-dark .category-row .list-icon{background:#203c3b;color:#9bd2bb}
 @media(max-width:380px){.app-screen{padding:30px 20px 36px}.category-row{gap:10px}.category-row-copy b{font-size:15px}}
+
+
+/* Visual review fixes: give scroll content room above the navigation and use desktop space well. */
+.app-frame{max-width:1120px}
+.screen-viewport{padding-bottom:18px;scroll-padding-bottom:28px}
+.app-screen{max-width:900px;padding-bottom:68px}
+.small-note{max-width:720px}
+@media(min-width:761px){
+  .app-screen{padding-left:clamp(34px,6vw,76px);padding-right:clamp(34px,6vw,76px)}
+  .screen-heading-block .screen-lede{max-width:680px}
+  .category-list,.topic-list,.appointment-cards,.theme-options{max-width:820px}
+}
+@media(max-width:650px){
+  .app-screen{padding-bottom:76px}
+  .screen-heading-block{margin-bottom:24px}
+  .status-panel{line-height:1.55;align-items:flex-start}
+  .small-note{margin-bottom:8px}
+}
