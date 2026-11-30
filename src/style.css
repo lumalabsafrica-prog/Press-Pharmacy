@@ -187,3 +187,35 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
   background: transparent !important;
   -webkit-tap-highlight-color: transparent !important;
 }
+
+
+/* Navigation: no visual highlight on press, focus, or selection */
+.bottom-dock button.dock-link,
+.bottom-dock button.dock-link:hover,
+.bottom-dock button.dock-link:focus,
+.bottom-dock button.dock-link:focus-visible,
+.bottom-dock button.dock-link:active,
+.bottom-dock button.dock-link.active,
+.bottom-dock button.dock-link[aria-current="page"] {
+  -webkit-tap-highlight-color: transparent !important;
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.bottom-dock button.dock-link:focus-visible {
+  outline: none !important;
+}
+.bottom-dock button.dock-link:active {
+  transform: none !important;
+}
+.bottom-dock button.dock-link.active:after,
+.bottom-dock button.dock-link[aria-current="page"]:after {
+  display: none !important;
+  content: none !important;
+}
+.bottom-dock button.dock-link svg {
+  background: transparent !important;
+  filter: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
