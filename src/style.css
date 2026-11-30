@@ -163,3 +163,27 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .bottom-dock .dock-link.active svg {
   filter: drop-shadow(0 0 5px rgba(168, 223, 201, .55));
 }
+
+
+/* Final Android navigation focus/tap cleanup */
+.bottom-dock button.dock-link,
+.bottom-dock button.dock-link:focus,
+.bottom-dock button.dock-link:focus-visible,
+.bottom-dock button.dock-link:active {
+  -webkit-tap-highlight-color: rgba(0,0,0,0) !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.bottom-dock button.dock-link:focus,
+.bottom-dock button.dock-link:focus-visible {
+  background-color: rgba(105, 190, 164, .12) !important;
+  border-radius: 16px;
+}
+.bottom-dock button.dock-link:active {
+  background-color: rgba(105, 190, 164, .2) !important;
+}
+.bottom-dock button.dock-link svg {
+  outline: 0 !important;
+  background: transparent !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
