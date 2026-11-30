@@ -35,8 +35,8 @@ document.querySelector("#app").innerHTML = `
   <div class="topline"><span>${icon("shield")} Caring for our community, every day</span><a href="#contact">Need help? Get in touch ${icon("arrow")}</a></div>
   <header class="header">
     <a class="brand" href="#" aria-label="Press Care home"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters"></a>
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">${icon("menu")}</button>
-    <nav class="nav"><a href="#services">Our services</a><a href="#shop">Health essentials</a><a href="#about">About us</a><a href="#contact">Contact</a><a class="nav-cta" href="#contact">Talk to our team ${icon("arrow")}</a></nav>
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-controls="primary-navigation" aria-expanded="false">${icon("menu")}</button>
+    <nav class="nav" id="primary-navigation" aria-label="Main navigation"><a href="#services">Our services</a><a href="#shop">Health essentials</a><a href="#about">About us</a><a href="#contact">Contact</a><a class="nav-cta" href="#contact">Talk to our team ${icon("arrow")}</a></nav>
   </header>
   <main>
     <section class="hero">
@@ -83,4 +83,12 @@ nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
   menuButton.setAttribute("aria-expanded", "false");
   menuButton.innerHTML = icon("menu");
 }));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav.classList.contains("nav-open")) {
+    nav.classList.remove("nav-open");
+    menuButton.setAttribute("aria-expanded", "false");
+    menuButton.innerHTML = icon("menu");
+    menuButton.focus();
+  }
+});
 
