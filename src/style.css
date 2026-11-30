@@ -363,3 +363,29 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .theme-dark .concept-hero{background:linear-gradient(115deg,#1c4442,#205d59 58%,#277d75)}.theme-dark .concept-hero h1{color:#effaf4!important}.theme-dark .concept-hero h1 em{color:#8ed8c7!important}.theme-dark .concept-hero p,.theme-dark .concept-eyebrow{color:#b1d8ca}.theme-dark .concept-primary{background:#2a9b8d}.theme-dark .home-search,.theme-dark .concept-category{background:#192e30;border-color:#304747}.theme-dark .home-search input{color:#e1ece5}.theme-dark .home-section-heading h2{color:#e4eee7!important}.theme-dark .concept-category b,.theme-dark .concept-clinic-card b{color:#e1ece5}.theme-dark .concept-category small,.theme-dark .concept-clinic-card small{color:#a0b5aa}.theme-dark .concept-category-icon,.theme-dark .clinic-icon{background:#203c3b;color:#9bd2bb}.theme-dark .concept-clinic-card{background:#192e30;border-color:#304747}.theme-dark .concept-trust-row{color:#a0b5aa}
 @media(max-width:380px){.concept-hero{min-height:222px;padding:23px 18px}.concept-orbit{width:155px;height:155px;right:-55px;top:35px}.concept-hero-copy{max-width:76%}.concept-hero h1{font-size:40px!important}.concept-category{padding:12px;min-height:110px}}
 @media(prefers-reduced-motion:reduce){.concept-category{transition:none}}
+
+
+/* Concept B imagery: healthcare portrait and Panadol product spotlight */
+.care-photo-card{position:relative;display:block;width:100%;height:220px;margin:0 0 27px;padding:0;overflow:hidden;border:0;border-radius:20px;background:#d9e9e2;text-align:left;cursor:pointer}
+.care-photo-card>img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 35%;transition:transform .45s ease}
+.care-photo-card:active>img{transform:scale(1.025)}
+.care-photo-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,45,44,.72),rgba(5,45,44,.12) 82%),linear-gradient(0deg,rgba(5,45,44,.2),transparent 55%)}
+.care-photo-copy{position:absolute;left:21px;right:18px;bottom:20px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:#fff}
+.care-photo-copy small,.panadol-copy small{font-size:8px;letter-spacing:.15em;font-weight:800}
+.care-photo-copy b{font-size:23px;line-height:1.08;letter-spacing:-.7px}
+.care-photo-copy em{font-style:normal;font-size:10px;font-weight:700;color:#c5f0df}
+.featured-heading{margin-top:2px}
+.panadol-feature{width:100%;display:flex;align-items:center;gap:15px;margin:0 0 26px;padding:13px;border:1px solid #dce9e3;border-radius:18px;background:#fff;text-align:left;cursor:pointer;box-shadow:0 7px 20px rgba(18,63,67,.055)}
+.panadol-image-wrap{width:43%;height:112px;flex:0 0 43%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;background:#f4f8f7}
+.panadol-image-wrap img{display:block;width:100%;height:100%;object-fit:contain}
+.panadol-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.panadol-copy small{color:#69978a}
+.panadol-copy b{font-size:15px;line-height:1.2;color:#173f43}
+.panadol-copy>span{font-size:9px;color:#87978e;line-height:1.4}
+.panadol-copy em{font-size:9px;font-style:normal;font-weight:700;color:#087d79;margin-top:2px}
+.theme-dark .panadol-feature{background:#192e30;border-color:#304747;box-shadow:none}
+.theme-dark .panadol-image-wrap{background:#f4f8f7}
+.theme-dark .panadol-copy b{color:#e1ece5}
+.theme-dark .panadol-copy>span{color:#a0b5aa}
+@media(max-width:380px){.care-photo-card{height:195px}.care-photo-copy b{font-size:20px}.panadol-image-wrap{height:100px}.panadol-feature{gap:11px;padding:10px}.panadol-copy b{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.care-photo-card>img{transition:none}}
