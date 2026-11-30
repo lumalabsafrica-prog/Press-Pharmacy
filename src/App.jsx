@@ -20,7 +20,7 @@ export default function App(){
  const closeMenu=()=>setMenuOpen(false);
  return <>
   {introVisible && <div className="intro-splash" role="status" aria-label="Press Care loading">
-   <div className="intro-logo-stage">
+   <svg className="intro-filter-defs" aria-hidden="true"><filter id="press-care-wave"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.08" numOctaves="1" seed="8" result="noise"><animate attributeName="baseFrequency" dur="1.4s" values="0.012 0.08;0.025 0.16;0.012 0.08" repeatCount="1"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="15" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div className="intro-logo-stage">
     <div className="intro-emblem"><img src="/press-care-logo.webp" alt="" /></div>
     <div className="intro-wordmark"><img src="/press-care-logo.webp" alt="Press Care — Care when it matters" /></div>
    </div>
