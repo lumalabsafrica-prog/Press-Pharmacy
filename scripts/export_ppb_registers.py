@@ -51,31 +51,67 @@ async def extract(page, name, url):
     rows = dt.get("rows", []) if dt.get("available") else []
     expected = dt.get("total") if dt.get("available") else None
 
-    # Fallback for non-DataTables pages: use the actual page-length selector,
-    # then walk all numbered pages until the last page is reached.
+    # Walk the public register's numbered pagination. The PPB page currently
+    # exposes 10 rows per page and numbered links (1 ... 286); do not assume
+    # DataTables is initialized or that a page-length selector exists.
     if not dt.get("available"):
-        length = page.locator("select[name$='_length']")
-        if await length.count():
-            options = await length.locator("option").evaluate_all("(os) => os.map(o => o.value)")
-            target = "-1" if "-1" in options else (max((int(x) for x in options if x.lstrip('-').isdigit()), default=10))
-            await length.first.select_option(str(target))
-            await page.wait_for_timeout(1200)
         seen = set()
-        for _ in range(10000):
+        for page_number in range(1, 10001):
             data = await table_data(page)
             headers = data["headers"] or headers
             for row in data["rows"]:
                 key = json.dumps(row, ensure_ascii=False)
                 if key not in seen:
-                    seen.add(key); rows.append(row)
-            nxt = page.locator("a.paginate_button.next:not(.disabled), button.next:not([disabled]), li.next:not(.disabled) a, a[aria-label='Next']:not([aria-disabled='true'])").first
-            if not await nxt.count() or not await nxt.is_visible():
+                    seen.add(key)
+                    rows.append(row)
+
+            current = await page.evaluate("""() => {
+              const active = document.querySelector(
+                '.paginate_button.current, .pagination .active, [aria-current="page"], .current'
+              );
+              return active ? (parseInt((active.innerText || '').trim(), 10) || null) : null;
+            }""")
+            target = (current or page_number) + 1
+            before = json.dumps(data["rows"], ensure_ascii=False)
+
+            # Prefer an explicit Next control; otherwise click the next numbered
+            # page link. PPB renders numbered pagination rather than a reliable
+            # select[name$="_length"] control.
+            clicked = await page.evaluate("""(target) => {
+              const visible = el => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+              const candidates = [...document.querySelectorAll('a,button,[role="button"]')].filter(visible);
+              const next = candidates.find(el =>
+                /^(next|›|»|>)$/i.test((el.innerText || el.getAttribute('aria-label') || '').trim()) &&
+                !el.disabled && el.getAttribute('aria-disabled') !== 'true' &&
+                !el.classList.contains('disabled')
+              );
+              const numbered = candidates.find(el =>
+                (el.innerText || '').trim() === String(target) &&
+                !el.disabled && el.getAttribute('aria-disabled') !== 'true' &&
+                !el.classList.contains('disabled')
+              );
+              const chosen = next || numbered;
+              if (!chosen) return false;
+              chosen.click();
+              return true;
+            }""", target)
+            if not clicked:
                 break
-            before = len(seen)
-            await nxt.click(timeout=5000)
-            await page.wait_for_timeout(500)
-            if len(seen) == before and await nxt.get_attribute("aria-disabled") == "true":
-                break
+            try:
+                await page.wait_for_function(
+                    """before => {
+                      const t = [...document.querySelectorAll('table')].find(x => x.querySelector('tbody'));
+                      const now = t ? [...t.querySelectorAll('tbody tr')].map(r => r.innerText).join('|') : '';
+                      return now && now !== before;
+                    }""",
+                    arg="|".join(" ".join(map(str, row)) for row in data["rows"]),
+                    timeout=15000
+                )
+            except Exception:
+                await page.wait_for_timeout(1000)
+                after = await table_data(page)
+                if after["rows"] == data["rows"]:
+                    break
 
     # Normalize and deduplicate without dropping records with distinct registration numbers.
     clean, seen = [], set()
