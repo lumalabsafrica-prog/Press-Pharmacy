@@ -105,7 +105,8 @@ async def extract(page, name, url):
                 current, maxPage,
                 nextText:(next?.innerText || '').trim(),
                 nextStart:next?.getAttribute('data-start') || null,
-                links:links.slice(0,12).map(el=>({text:el.innerText.trim(),start:el.getAttribute('data-start')}))
+                links:links.slice(0,12).map(el=>({text:el.innerText.trim(),start:el.getAttribute('data-start')})),
+                allStarts:links.map(el=>parseInt(el.getAttribute('data-start'),10)).filter(Number.isFinite)
               };
               if (!next) return {...summary, clicked:false};
               next.click();
@@ -113,6 +114,24 @@ async def extract(page, name, url):
             }""")
             visited_pages.append(str(action.get("current", "unknown")))
             if not action.get("clicked"):
+                # At the terminal XCRUD page, infer the exact row total from
+                # the active page, page-size offset, and rows on that page.
+                # Page number links carry the server's true row offsets.
+                limit_candidates = []
+                for link in action.get("links", []):
+                    try:
+                        page_no = int(link["text"])
+                        start_no = int(link["start"])
+                        if page_no > 1:
+                            limit_candidates.append(start_no // (page_no - 1))
+                    except Exception:
+                        pass
+                page_limit = next((n for n in limit_candidates if n > 0), None)
+                if expected is None:
+                    if page_limit and action.get("current", 1) > 1:
+                        expected = (action["current"] - 1) * page_limit + len(data["rows"])
+                    elif action.get("current", 1) == 1 and not action.get("maxPage"):
+                        expected = len(data["rows"])
                 break
             try:
                 await page.wait_for_function(
@@ -178,7 +197,7 @@ async def main():
             if request_count["n"] <= 12:
                 fields = {}
                 for key, value in parse_qsl(req.post_data or "", keep_blank_values=True):
-                    if key in ("xcrud[key]",):
+                    if key == "xcrud[key]":
                         fields[key] = "[session-key-redacted]"
                     else:
                         fields[key] = value
