@@ -50,6 +50,13 @@ async def extract(page, name, url):
     headers = data["headers"]
     rows = dt.get("rows", []) if dt.get("available") else []
     expected = dt.get("total") if dt.get("available") else None
+    if expected is None:
+        expected = await page.evaluate("""() => {
+          const texts = [...document.querySelectorAll('.dataTables_info,.table-info,.pagination-info,.dt-info')]
+            .map(x => x.innerText).join(' ');
+          const m = texts.match(/of\\s+([\\d,]+)\\s+(?:entries|records|results)/i);
+          return m ? Number(m[1].replace(/,/g,'')) : null;
+        }""")
 
     # PPB uses numbered pagination on retained medicines (286 pages) and a
     # page-size selector on medical devices (including an "All" option).
@@ -66,6 +73,7 @@ async def extract(page, name, url):
                 break
 
         seen = set()
+        visited_pages = []
         for _ in range(10000):
             data = await table_data(page)
             headers = data["headers"] or headers
@@ -75,45 +83,80 @@ async def extract(page, name, url):
                     seen.add(key)
                     rows.append(row)
 
-            # Only inspect pagination controls, never generic elements named
-            # "current" elsewhere on the page (e.g. page-size controls).
+            # Read the actual live pagination element and click that exact DOM
+            # node. This avoids a second, mismatched CSS locator (the previous
+            # implementation found the link but then searched only some parents).
             state = await page.evaluate("""() => {
               const roots = [...document.querySelectorAll(
                 '.dataTables_paginate, .pagination, ul.pagination, .pager, nav[aria-label*="pagination" i]'
               )];
-              const root = roots.find(x => x.querySelectorAll('a,button').length) ||
-                           [...document.querySelectorAll('body')][0];
+              const root = roots.find(x => x.querySelectorAll('a,button,[role="button"]').length) ||
+                           document.body;
               const active = root.querySelector(
-                '.paginate_button.current, li.active a, li.active span, a[aria-current="page"], [aria-current="page"]'
+                '.paginate_button.current, li.active a, li.active span, a[aria-current="page"], [aria-current="page"], .active'
               );
-              const label = active ? (active.innerText || '').trim() : '';
-              const links = [...root.querySelectorAll('a,button,[role="button"]')];
-              const next = links.find(el => /^(next|›|»|>)$/i.test(
-                (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim()
-              ));
+              const label = (active?.innerText || '').trim();
+              const controls = [...root.querySelectorAll('a,button,[role="button"]')];
               const disabled = el => !el || el.disabled ||
                 el.getAttribute('aria-disabled') === 'true' ||
-                el.classList.contains('disabled') ||
-                !!el.closest('.disabled');
-              const target = links.find(el => (el.innerText || '').trim() === String((parseInt(label,10)||1)+1));
-              const chosen = next && !disabled(next) ? next : (target && !disabled(target) ? target : null);
-              return {label, hasNext:!!chosen, href:chosen?.getAttribute('href') || null,
-                text:chosen?.innerText?.trim() || null};
+                el.classList.contains('disabled') || !!el.closest('.disabled');
+              const next = controls.find(el => /^(next|›|»|>)$/i.test(
+                (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim()
+              ));
+              const target = controls.find(el =>
+                (el.innerText || '').trim() === String((parseInt(label,10)||1)+1)
+              );
+              const chosen = next && !disabled(next) ? next :
+                (target && !disabled(target) ? target : null);
+              const info = [...document.querySelectorAll(
+                '.dataTables_info, .table-info, .pagination-info, .dataTables_length, .dt-info'
+              )].map(x => x.innerText.trim()).filter(Boolean);
+              return {
+                label, hasNext:!!chosen,
+                text:(chosen?.innerText || '').trim(),
+                href:chosen?.getAttribute('href') || null,
+                html:chosen?.outerHTML || null,
+                info,
+                pageText:root.innerText.slice(0,900)
+              };
             }""")
+            visited_pages.append(state.get("label") or f"unknown-{len(visited_pages)+1}")
             if not state["hasNext"]:
                 break
 
             before_rows = data["rows"]
-            # Click the actual pagination link and wait for the table contents
-            # to change. For href-based pagination, navigate directly.
-            if state["href"] and state["href"] not in ("#", "javascript:void(0);"):
-                await page.locator(
-                    '.dataTables_paginate a, .pagination a, ul.pagination a, .pager a'
-                ).filter(has_text=re.compile(r"^\\s*" + re.escape(state["text"] or "") + r"\\s*$")).first.click()
-            else:
-                roots = page.locator('.dataTables_paginate, .pagination, ul.pagination, .pager')
-                links = roots.locator('a,button,[role="button"]')
-                await links.filter(has_text=re.compile(r"^\\s*" + re.escape(state["text"] or "") + r"\\s*$")).first.click()
+            before_url = page.url
+            # Dispatch the click on the element discovered in the same DOM
+            # evaluation. Browser navigation and AJAX/DataTables handlers both
+            # receive their normal click event.
+            clicked = await page.evaluate("""() => {
+              const roots = [...document.querySelectorAll(
+                '.dataTables_paginate, .pagination, ul.pagination, .pager, nav[aria-label*="pagination" i]'
+              )];
+              const root = roots.find(x => x.querySelectorAll('a,button,[role="button"]').length) ||
+                           document.body;
+              const active = root.querySelector(
+                '.paginate_button.current, li.active a, li.active span, a[aria-current="page"], [aria-current="page"], .active'
+              );
+              const label = (active?.innerText || '').trim();
+              const controls = [...root.querySelectorAll('a,button,[role="button"]')];
+              const disabled = el => !el || el.disabled ||
+                el.getAttribute('aria-disabled') === 'true' ||
+                el.classList.contains('disabled') || !!el.closest('.disabled');
+              const next = controls.find(el => /^(next|›|»|>)$/i.test(
+                (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim()
+              ));
+              const target = controls.find(el =>
+                (el.innerText || '').trim() === String((parseInt(label,10)||1)+1)
+              );
+              const chosen = next && !disabled(next) ? next :
+                (target && !disabled(target) ? target : null);
+              if (!chosen) return false;
+              chosen.click();
+              return true;
+            }""")
+            if not clicked:
+                raise RuntimeError("Pagination state reported a next page but no clickable control remained.")
             try:
                 await page.wait_for_function(
                     """before => {
@@ -122,13 +165,22 @@ async def extract(page, name, url):
                       return now && now !== before;
                     }""",
                     arg="|".join(" ".join(map(str, row)) for row in before_rows),
-                    timeout=20000
+                    timeout=25000
                 )
             except Exception:
-                await page.wait_for_timeout(1200)
+                await page.wait_for_timeout(900)
                 after = await table_data(page)
-                if after["rows"] == before_rows:
-                    raise RuntimeError("PPB pagination control was clicked but table rows did not change; stopping to avoid a partial export.")
+                if after["rows"] == before_rows and page.url == before_url:
+                    diag = await page.evaluate("""() => ({
+                      url:location.href,
+                      pagination:[...document.querySelectorAll('.dataTables_paginate,.pagination,ul.pagination,.pager,nav[aria-label*="pagination" i]')].map(x=>x.outerHTML.slice(0,5000)),
+                      tableInfo:[...document.querySelectorAll('.dataTables_info,.table-info,.pagination-info')].map(x=>x.innerText)
+                    })""")
+                    raise RuntimeError("PPB pagination click did not advance the table: " + json.dumps(diag))
+        if visited_pages:
+            print(json.dumps({"register":name,"pages_visited":len(visited_pages),
+                              "first_pages":visited_pages[:3],"last_pages":visited_pages[-3:]}))
+
     # Normalize and deduplicate without dropping records with distinct registration numbers.
     clean, seen = [], set()
     for row in rows:
@@ -147,8 +199,8 @@ async def extract(page, name, url):
 
     result = {"register":name, "source":url, "http_status":response.status if response else None,
               "columns":headers, "rows_exported":len(rows), "expected_filtered_records":expected,
-              "complete": expected is None or len(rows) >= expected}
-    if expected is not None and len(rows) < expected:
+              "complete": expected is not None and len(rows) >= expected}
+    if expected is None:\n        raise RuntimeError(f"{name}: could not verify the register total; refusing to mark complete")\n    if len(rows) < expected:
         raise RuntimeError(f"{name}: incomplete export: {len(rows)} of {expected} filtered records")
     return result
 
