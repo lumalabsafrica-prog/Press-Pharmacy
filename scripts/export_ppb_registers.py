@@ -52,9 +52,9 @@ async def extract(page, name, url):
     expected = dt.get("total") if dt.get("available") else None
     if expected is None:
         expected = await page.evaluate("""() => {
-          const texts = [...document.querySelectorAll('.dataTables_info,.table-info,.pagination-info,.dt-info')]
-            .map(x => x.innerText).join(' ');
-          const m = texts.match(/of\\s+([\\d,]+)\\s+(?:entries|records|results)/i);
+          const texts = document.body.innerText;
+          const m = texts.match(/Showing\\s+\\d+\\s+to\\s+\\d+\\s+of\\s+([\\d,]+)\\s+(?:entries|records|results)/i) ||
+                    texts.match(/of\\s+([\\d,]+)\\s+(?:entries|records|results)/i);
           return m ? Number(m[1].replace(/,/g,'')) : null;
         }""")
 
