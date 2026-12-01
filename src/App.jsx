@@ -70,7 +70,8 @@ export default function App(){
  const chooseUserType=type=>{setUserType(type);try{localStorage.setItem("press-care-user-type",type)}catch{}setOnboarding(false)};
  const go=tab=>{setCareForSomeone(false);setActiveTab(tab);setShowSettings(false);setActiveCategory(null);setActiveProduct(null);setRequestProduct(false);setScreenKey(k=>k+1)};
  const openSettings=()=>{setShowSettings(true);setActiveCategory(null);setScreenKey(k=>k+1)};
- const openCategory=id=>{setActiveProduct(null);setRequestProduct(false);setActiveCategory(id);setScreenKey(k=>k+1)};\n const openProduct=id=>{setActiveCategory(null);setActiveProduct(id);setRequestProduct(false);setScreenKey(k=>k+1)};
+ const openCategory=id=>{setActiveProduct(null);setRequestProduct(false);setActiveCategory(id);setScreenKey(k=>k+1)};
+ const openProduct=id=>{setActiveCategory(null);setActiveProduct(id);setRequestProduct(false);setScreenKey(k=>k+1)};
  const backToPharmacy=()=>{setActiveCategory(null);setActiveProduct(null);setRequestProduct(false);setScreenKey(k=>k+1)};
  const backToProfile=()=>{setShowSettings(false);setScreenKey(k=>k+1)};
  const selectedCategory=useMemo(()=>categories.find(x=>x.id===activeCategory),[activeCategory]);
