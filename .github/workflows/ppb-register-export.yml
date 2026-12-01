@@ -2,6 +2,11 @@ name: Export PPB public registers
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/export_ppb_registers.py"
+      - ".github/workflows/ppb-register-export.yml"
 
 permissions:
   contents: read
@@ -9,7 +14,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
