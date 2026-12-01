@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 
 REGISTERS = {
     "medicines_retained": "https://products.pharmacyboardkenya.org/ppb_admin/pages/public_view_retention_products.php",
-    "medical_devices": "https://products.pharmacyboardkenya.org/ppb_admin/pages/system_reports_public.php",
+    "medical_devices": "https://products.pharmacyboardkenya.org/ppb_admin/pages/public_view_md_retained.php",
 }
 
 async def table_data(page):
@@ -61,16 +61,18 @@ async def extract(page, name, url):
     # PPB uses numbered pagination on retained medicines (286 pages) and a
     # page-size selector on medical devices (including an "All" option).
     if not dt.get("available"):
-        # First select the largest supported page size where available.
-        size_select = page.locator("select").filter(has=page.locator("option"))
-        for idx in range(await size_select.count()):
-            sel = size_select.nth(idx)
-            opts = await sel.locator("option").evaluate_all("(os) => os.map(o => ({value:o.value,text:o.textContent.trim()}))")
-            all_opt = next((o for o in opts if o["text"].lower() == "all" or o["value"] == "-1"), None)
-            if all_opt:
-                await sel.select_option(all_opt["value"])
-                await page.wait_for_timeout(1800)
-                break
+        # PPB exposes page-size controls as buttons, not select options.
+        page_size_action = await page.evaluate("""() => {
+          const els = [...document.querySelectorAll('button,a,[role="button"],input[type="button"],input[type="submit"]')];
+          const all = els.find(el => (el.innerText || el.value || '').trim().toLowerCase() === 'all');
+          if (!all) return null;
+          const html = all.outerHTML;
+          all.click();
+          return html;
+        }""")
+        if page_size_action:
+            print("PPB_PAGE_SIZE_ALL " + page_size_action, flush=True)
+            await page.wait_for_timeout(2500)
 
         seen = set()
         visited_pages = []
@@ -117,7 +119,9 @@ async def extract(page, name, url):
                 href:chosen?.getAttribute('href') || null,
                 html:chosen?.outerHTML || null,
                 info,
-                pageText:root.innerText.slice(0,900)
+                pageText:root.innerText.slice(0,900),
+                roots:roots.map(x=>({tag:x.tagName,cls:x.className,html:x.outerHTML.slice(0,3500)})),
+                controls:controls.slice(0,30).map(el=>({tag:el.tagName,text:(el.innerText||el.value||'').trim(),href:el.getAttribute('href'),cls:el.className,disabled:el.disabled,aria:el.getAttribute('aria-disabled')}))
               };
             }""")
             visited_pages.append(state.get("label") or f"unknown-{len(visited_pages)+1}")
@@ -156,7 +160,7 @@ async def extract(page, name, url):
               return true;
             }""")
             if not clicked:
-                raise RuntimeError("Pagination state reported a next page but no clickable control remained.")
+                raise RuntimeError("Pagination state reported a next page but no clickable control remained: " + json.dumps(state))
             try:
                 await page.wait_for_function(
                     """before => {
@@ -211,6 +215,21 @@ async def main():
     async with async_playwright() as p:
         browser=await p.chromium.launch()
         page=await browser.new_page()
+        request_count = {"n": 0}
+        def log_request(req):
+            if "products.pharmacyboardkenya.org/ppb_admin/" not in req.url:
+                return
+            if req.method != "POST" and req.resource_type not in ("xhr", "fetch"):
+                return
+            request_count["n"] += 1
+            if request_count["n"] <= 35:
+                body = req.post_data or ""
+                keys = re.findall(r"([^&=]+)=", body)
+                print("PPB_REQUEST " + json.dumps({
+                    "url":req.url,"method":req.method,"type":req.resource_type,
+                    "post_length":len(body),"post_keys":keys[:40]
+                }), flush=True)
+        page.on("request", log_request)
         for name,url in REGISTERS.items():
             try: results.append(await extract(page,name,url))
             except Exception as e: results.append({"register":name,"source":url,"error":str(e),"complete":False})
