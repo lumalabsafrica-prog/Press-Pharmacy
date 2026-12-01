@@ -11,7 +11,9 @@ REGISTERS = {
 
 async def table_data(page):
     return await page.evaluate("""() => {
-      const tables = [...document.querySelectorAll('table')].filter(t => t.querySelector('tbody'));
+      // PPB's live XCRUD result grid is table.xcrud-list. Do not select the
+      // auxiliary/search tables that also exist in the page DOM.
+      const tables = [...document.querySelectorAll('table.xcrud-list')];
       const t = tables.find(x => x.querySelectorAll('tbody tr').length) || tables[0];
       if (!t) return {headers: [], rows: []};
       const headers = [...t.querySelectorAll('thead tr:last-child th')].map(x => x.innerText.trim());
@@ -128,7 +130,7 @@ async def extract(page, name, url):
             try:
                 await page.wait_for_function(
                     """before => {
-                      const t = [...document.querySelectorAll('table')].find(x => x.querySelector('tbody tr'));
+                      const t = document.querySelector('table.xcrud-list');
                       const now = t ? [...t.querySelectorAll('tbody tr')].map(r => r.innerText).join('|') : '';
                       return now && now !== before;
                     }""",
