@@ -94,37 +94,43 @@ async def extract(page, name, url):
                     seen.add(key)
                     rows.append(row)
 
-            # XCRUD exposes each page as an anchor with its exact row offset.
-            # Follow the smallest unvisited data-start offset; do not infer the
-            # current page from CSS classes, which PPB's markup does not update
-            # consistently across all register views.
-            action = await page.evaluate("""last => {
+            # XCRUD exposes the current row offset and limit as hidden
+            # fields. Use those values to request exactly the next contiguous
+            # range; do not jump to the distant "last page" links around the
+            # pagination ellipsis.
+            before_rows = data["rows"]
+            action = await page.evaluate("""() => {
               const roots = [...document.querySelectorAll('.pagination')];
               const root = roots.find(x => x.querySelectorAll('a.xcrud-action[data-start]').length) ||
-                           document.querySelector('.xcrud') || document.body;
-              const links = [...root.querySelectorAll('a.xcrud-action[data-start]')]
-                .map(el => ({el, start:parseInt(el.getAttribute('data-start'),10)}))
-                .filter(x => Number.isFinite(x.start) && x.start > last)
-                .sort((a,b) => a.start-b.start);
-              const next = links[0];
-              const allOffsets = [...root.querySelectorAll('a.xcrud-action[data-start]')]
-                .map(el => parseInt(el.getAttribute('data-start'),10)).filter(Number.isFinite);
-              if (!next) return {clicked:false,lastStart:last,maxStart:Math.max(0,...allOffsets),
-                available:allOffsets.sort((a,b)=>a-b)};
-              const result = {clicked:true,nextStart:next.start,
-                maxStart:Math.max(0,...allOffsets),href:next.el.getAttribute('href'),
-                html:next.el.outerHTML};
-              next.el.click();
-              return result;
-            }""", last_start)
-            if not action["clicked"]:
-                # XCRUD's terminal page has no forward offset. With sequential
-                # offsets, the total is the final offset plus the final page's
-                # row count (or just the count when "All" fits on one page).
+                           document.body;
+              const startInput = document.querySelector('input.xcrud-data[name="start"]');
+              const limitInput = document.querySelector('input.xcrud-data[name="limit"]');
+              const currentStart = parseInt(startInput?.value || '0', 10);
+              const limit = parseInt(limitInput?.value || '0', 10);
+              const nextStart = currentStart + limit;
+              const links = [...root.querySelectorAll('a.xcrud-action[data-start]')];
+              const next = links.find(el => parseInt(el.getAttribute('data-start'),10) === nextStart);
+              const active = root.querySelector('li.active span, li.active a, [aria-current="page"]');
+              const activePage = parseInt((active?.innerText || '').trim(),10) || 0;
+              const numbers = links.map(el => parseInt((el.innerText || '').trim(),10)).filter(Number.isFinite);
+              const maxPage = Math.max(activePage, ...numbers, 0);
+              const currentPage = limit > 0 ? Math.floor(currentStart / limit) + 1 : 0;
+              const summary = {
+                currentStart, limit, nextStart, currentPage, maxPage,
+                visibleStarts:links.map(el=>parseInt(el.getAttribute('data-start'),10)).filter(Number.isFinite),
+                pagination:root.outerHTML.slice(0,5000)
+              };
+              if (!next) return {...summary, clicked:false, terminal:currentPage >= maxPage && maxPage > 0};
+              next.click();
+              return {...summary, clicked:true, terminal:false};
+            }""")
+            if not action.get("clicked"):
+                if not action.get("terminal"):
+                    raise RuntimeError("XCRUD is missing the next contiguous offset; refusing to skip pages: " +
+                                       json.dumps(action))
                 if expected is None:
-                    expected = last_start + final_page_rows
+                    expected = action["currentStart"] + len(data["rows"])
                 break
-
             last_start = action["nextStart"]
             visited_offsets.append(last_start)
             try:
