@@ -77,62 +77,52 @@ async def extract(page, name, url):
             await page.wait_for_timeout(2500)
 
         seen = set()
-        visited_pages = []
+        visited_offsets = [0]  # the register's initial page starts at row offset 0
+        last_start = 0
+        final_page_rows = 0
         for _ in range(10000):
             data = await table_data(page)
             headers = data["headers"] or headers
+            final_page_rows = len(data["rows"])
             for row in data["rows"]:
                 key = json.dumps(row, ensure_ascii=False)
                 if key not in seen:
                     seen.add(key)
                     rows.append(row)
 
-            # XCRUD rebuilds its pagination DOM after each AJAX response.
-            # Determine the next offset and dispatch the click atomically so
-            # the active page cannot change between detection and click.
-            before_rows = data["rows"]
-            before_url = page.url
-            action = await page.evaluate("""() => {
+            # XCRUD exposes each page as an anchor with its exact row offset.
+            # Follow the smallest unvisited data-start offset; do not infer the
+            # current page from CSS classes, which PPB's markup does not update
+            # consistently across all register views.
+            action = await page.evaluate("""last => {
               const roots = [...document.querySelectorAll('.pagination')];
-              const root = roots.find(x => x.querySelectorAll('a.xcrud-action').length) ||
+              const root = roots.find(x => x.querySelectorAll('a.xcrud-action[data-start]').length) ||
                            document.querySelector('.xcrud') || document.body;
-              const active = root.querySelector('li.active span, li.active a, [aria-current="page"]');
-              const current = parseInt((active?.innerText || '').trim(), 10) || 1;
-              const links = [...root.querySelectorAll('a.xcrud-action')];
-              const next = links.find(el => (el.innerText || '').trim() === String(current + 1));
-              const maxPage = Math.max(0, ...links.map(el => parseInt((el.innerText || '').trim(),10)||0));
-              const summary = {
-                current, maxPage,
-                nextText:(next?.innerText || '').trim(),
-                nextStart:next?.getAttribute('data-start') || null,
-                links:links.slice(0,12).map(el=>({text:el.innerText.trim(),start:el.getAttribute('data-start')})),
-                allStarts:links.map(el=>parseInt(el.getAttribute('data-start'),10)).filter(Number.isFinite)
-              };
-              if (!next) return {...summary, clicked:false};
-              next.click();
-              return {...summary, clicked:true};
-            }""")
-            visited_pages.append(str(action.get("current", "unknown")))
-            if not action.get("clicked"):
-                # At the terminal XCRUD page, infer the exact row total from
-                # the active page, page-size offset, and rows on that page.
-                # Page number links carry the server's true row offsets.
-                limit_candidates = []
-                for link in action.get("links", []):
-                    try:
-                        page_no = int(link["text"])
-                        start_no = int(link["start"])
-                        if page_no > 1:
-                            limit_candidates.append(start_no // (page_no - 1))
-                    except Exception:
-                        pass
-                page_limit = next((n for n in limit_candidates if n > 0), None)
+              const links = [...root.querySelectorAll('a.xcrud-action[data-start]')]
+                .map(el => ({el, start:parseInt(el.getAttribute('data-start'),10)}))
+                .filter(x => Number.isFinite(x.start) && x.start > last)
+                .sort((a,b) => a.start-b.start);
+              const next = links[0];
+              const allOffsets = [...root.querySelectorAll('a.xcrud-action[data-start]')]
+                .map(el => parseInt(el.getAttribute('data-start'),10)).filter(Number.isFinite);
+              if (!next) return {clicked:false,lastStart:last,maxStart:Math.max(0,...allOffsets),
+                available:allOffsets.sort((a,b)=>a-b)};
+              const result = {clicked:true,nextStart:next.start,
+                maxStart:Math.max(0,...allOffsets),href:next.el.getAttribute('href'),
+                html:next.el.outerHTML};
+              next.el.click();
+              return result;
+            }""", last_start)
+            if not action["clicked"]:
+                # XCRUD's terminal page has no forward offset. With sequential
+                # offsets, the total is the final offset plus the final page's
+                # row count (or just the count when "All" fits on one page).
                 if expected is None:
-                    if page_limit and action.get("current", 1) > 1:
-                        expected = (action["current"] - 1) * page_limit + len(data["rows"])
-                    elif action.get("current", 1) == 1 and not action.get("maxPage"):
-                        expected = len(data["rows"])
+                    expected = last_start + final_page_rows
                 break
+
+            last_start = action["nextStart"]
+            visited_offsets.append(last_start)
             try:
                 await page.wait_for_function(
                     """before => {
@@ -140,22 +130,20 @@ async def extract(page, name, url):
                       const now = t ? [...t.querySelectorAll('tbody tr')].map(r => r.innerText).join('|') : '';
                       return now && now !== before;
                     }""",
-                    arg="|".join(" ".join(map(str, row)) for row in before_rows),
+                    arg="|".join(" ".join(map(str, row)) for row in data["rows"]),
                     timeout=25000
                 )
             except Exception:
                 await page.wait_for_timeout(900)
                 after = await table_data(page)
-                if after["rows"] == before_rows and page.url == before_url:
-                    diag = await page.evaluate("""() => ({
-                      url:location.href,
-                      pagination:[...document.querySelectorAll('.dataTables_paginate,.pagination,ul.pagination,.pager,nav[aria-label*="pagination" i]')].map(x=>x.outerHTML.slice(0,5000)),
-                      tableInfo:[...document.querySelectorAll('.dataTables_info,.table-info,.pagination-info')].map(x=>x.innerText)
-                    })""")
-                    raise RuntimeError("PPB pagination click did not advance the table: " + json.dumps(diag))
-        if visited_pages:
-            print(json.dumps({"register":name,"pages_visited":len(visited_pages),
-                              "first_pages":visited_pages[:3],"last_pages":visited_pages[-3:]}))
+                if after["rows"] == data["rows"]:
+                    raise RuntimeError("PPB XCRUD offset " + str(last_start) +
+                                       " was requested but visible table rows did not change.")
+
+        if visited_offsets:
+            print(json.dumps({"register":name,"pages_visited":len(visited_offsets),
+                              "first_offsets":visited_offsets[:4],"last_offsets":visited_offsets[-4:],
+                              "rows_collected":len(rows),"expected":expected}), flush=True)
 
     # Normalize and deduplicate without dropping records with distinct registration numbers.
     clean, seen = [], set()
@@ -188,19 +176,19 @@ async def main():
         browser=await p.chromium.launch()
         page=await browser.new_page()
         request_count = {"n": 0}
+        seen_request_shapes = set()
         def log_request(req):
             if "products.pharmacyboardkenya.org/ppb_admin/xcrud/xcrud_ajax.php" not in req.url:
                 return
             if req.method != "POST":
                 return
             request_count["n"] += 1
-            if request_count["n"] <= 12:
-                fields = {}
-                for key, value in parse_qsl(req.post_data or "", keep_blank_values=True):
-                    if key == "xcrud[key]":
-                        fields[key] = "[session-key-redacted]"
-                    else:
-                        fields[key] = value
+            fields = {}
+            for key, value in parse_qsl(req.post_data or "", keep_blank_values=True):
+                fields[key] = "[session-key-redacted]" if key == "xcrud[key]" else value
+            shape = (fields.get("xcrud[start]"), fields.get("xcrud[limit]"), fields.get("xcrud[task]"))
+            if shape not in seen_request_shapes and len(seen_request_shapes) < 30:
+                seen_request_shapes.add(shape)
                 print("PPB_REQUEST " + json.dumps({
                     "url":req.url,"method":req.method,"type":req.resource_type,
                     "fields":fields
@@ -208,7 +196,7 @@ async def main():
         async def log_response(resp):
             if "products.pharmacyboardkenya.org/ppb_admin/xcrud/xcrud_ajax.php" not in resp.url:
                 return
-            if request_count["n"] <= 12:
+            if len(seen_request_shapes) <= 30:
                 try:
                     body = await resp.text()
                     print("PPB_RESPONSE " + json.dumps({
