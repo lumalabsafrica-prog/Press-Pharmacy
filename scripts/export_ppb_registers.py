@@ -58,6 +58,8 @@ async def extract(page, name, url):
                     texts.match(/of\\s+([\\d,]+)\\s+(?:entries|records|results)/i);
           return m ? Number(m[1].replace(/,/g,'')) : null;
         }""")
+        if expected is not None and expected <= 0:
+            expected = None
 
     # PPB uses numbered pagination on retained medicines (286 pages) and a
     # page-size selector on medical devices (including an "All" option).
@@ -164,8 +166,8 @@ async def extract(page, name, url):
     result = {"register":name, "source":url, "http_status":response.status if response else None,
               "columns":headers, "rows_exported":len(rows), "expected_filtered_records":expected,
               "complete": expected is not None and len(rows) >= expected}
-    if expected is None:
-        raise RuntimeError(f"{name}: could not verify the register total; refusing to mark complete")
+    if expected is None or expected <= 0:
+        raise RuntimeError(f"{name}: could not verify a positive register total; refusing to mark complete")
     if len(rows) < expected:
         raise RuntimeError(f"{name}: incomplete export: {len(rows)} of {expected} filtered records")
     return result
