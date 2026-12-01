@@ -1,4 +1,5 @@
 import asyncio, csv, json, re
+from urllib.parse import parse_qsl, unquote_plus
 from datetime import datetime, timezone
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -64,14 +65,15 @@ async def extract(page, name, url):
         # PPB exposes page-size controls as buttons, not select options.
         page_size_action = await page.evaluate("""() => {
           const els = [...document.querySelectorAll('button,a,[role="button"],input[type="button"],input[type="submit"]')];
-          const all = els.find(el => (el.innerText || el.value || '').trim().toLowerCase() === 'all');
+          const all = els.find(el => (el.innerText || el.value || '').trim() === '1000') ||
+                      els.find(el => (el.innerText || el.value || '').trim().toLowerCase() === 'all');
           if (!all) return null;
           const html = all.outerHTML;
           all.click();
           return html;
         }""")
         if page_size_action:
-            print("PPB_PAGE_SIZE_ALL " + page_size_action, flush=True)
+            print("PPB_PAGE_SIZE_ACTION " + page_size_action, flush=True)
             await page.wait_for_timeout(2500)
 
         seen = set()
@@ -85,82 +87,33 @@ async def extract(page, name, url):
                     seen.add(key)
                     rows.append(row)
 
-            # Read the actual live pagination element and click that exact DOM
-            # node. This avoids a second, mismatched CSS locator (the previous
-            # implementation found the link but then searched only some parents).
-            state = await page.evaluate("""() => {
-              const roots = [...document.querySelectorAll(
-                '.dataTables_paginate, .pagination, ul.pagination, .pager, nav[aria-label*="pagination" i]'
-              )];
-              const root = roots.find(x => x.querySelectorAll('a,button,[role="button"]').length) ||
-                           document.body;
-              const active = root.querySelector(
-                '.paginate_button.current, li.active a, li.active span, a[aria-current="page"], [aria-current="page"], .active'
-              );
-              const label = (active?.innerText || '').trim();
-              const controls = [...root.querySelectorAll('a,button,[role="button"]')];
-              const disabled = el => !el || el.disabled ||
-                el.getAttribute('aria-disabled') === 'true' ||
-                el.classList.contains('disabled') || !!el.closest('.disabled');
-              const next = controls.find(el => /^(next|›|»|>)$/i.test(
-                (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim()
-              ));
-              const target = controls.find(el =>
-                (el.innerText || '').trim() === String((parseInt(label,10)||1)+1)
-              );
-              const chosen = next && !disabled(next) ? next :
-                (target && !disabled(target) ? target : null);
-              const info = [...document.querySelectorAll(
-                '.dataTables_info, .table-info, .pagination-info, .dataTables_length, .dt-info'
-              )].map(x => x.innerText.trim()).filter(Boolean);
-              return {
-                label, hasNext:!!chosen,
-                text:(chosen?.innerText || '').trim(),
-                href:chosen?.getAttribute('href') || null,
-                html:chosen?.outerHTML || null,
-                info,
-                pageText:root.innerText.slice(0,900),
-                roots:roots.map(x=>({tag:x.tagName,cls:x.className,html:x.outerHTML.slice(0,3500)})),
-                controls:controls.slice(0,30).map(el=>({tag:el.tagName,text:(el.innerText||el.value||'').trim(),href:el.getAttribute('href'),cls:el.className,disabled:el.disabled,aria:el.getAttribute('aria-disabled')}))
-              };
-            }""")
-            visited_pages.append(state.get("label") or f"unknown-{len(visited_pages)+1}")
-            if not state["hasNext"]:
-                break
-
+            # XCRUD rebuilds its pagination DOM after each AJAX response.
+            # Determine the next offset and dispatch the click atomically so
+            # the active page cannot change between detection and click.
             before_rows = data["rows"]
             before_url = page.url
-            # Dispatch the click on the element discovered in the same DOM
-            # evaluation. Browser navigation and AJAX/DataTables handlers both
-            # receive their normal click event.
-            clicked = await page.evaluate("""() => {
-              const roots = [...document.querySelectorAll(
-                '.dataTables_paginate, .pagination, ul.pagination, .pager, nav[aria-label*="pagination" i]'
-              )];
-              const root = roots.find(x => x.querySelectorAll('a,button,[role="button"]').length) ||
-                           document.body;
-              const active = root.querySelector(
-                '.paginate_button.current, li.active a, li.active span, a[aria-current="page"], [aria-current="page"], .active'
-              );
-              const label = (active?.innerText || '').trim();
-              const controls = [...root.querySelectorAll('a,button,[role="button"]')];
-              const disabled = el => !el || el.disabled ||
-                el.getAttribute('aria-disabled') === 'true' ||
-                el.classList.contains('disabled') || !!el.closest('.disabled');
-              const next = controls.find(el => /^(next|›|»|>)$/i.test(
-                (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim()
-              ));
-              const target = controls.find(el =>
-                (el.innerText || '').trim() === String((parseInt(label,10)||1)+1)
-              );
-              const chosen = next && !disabled(next) ? next :
-                (target && !disabled(target) ? target : null);
-              if (!chosen) return false;
-              chosen.click();
-              return true;
+            action = await page.evaluate("""() => {
+              const roots = [...document.querySelectorAll('.pagination')];
+              const root = roots.find(x => x.querySelectorAll('a.xcrud-action').length) ||
+                           document.querySelector('.xcrud') || document.body;
+              const active = root.querySelector('li.active span, li.active a, [aria-current="page"]');
+              const current = parseInt((active?.innerText || '').trim(), 10) || 1;
+              const links = [...root.querySelectorAll('a.xcrud-action')];
+              const next = links.find(el => (el.innerText || '').trim() === String(current + 1));
+              const maxPage = Math.max(0, ...links.map(el => parseInt((el.innerText || '').trim(),10)||0));
+              const summary = {
+                current, maxPage,
+                nextText:(next?.innerText || '').trim(),
+                nextStart:next?.getAttribute('data-start') || null,
+                links:links.slice(0,12).map(el=>({text:el.innerText.trim(),start:el.getAttribute('data-start')}))
+              };
+              if (!next) return {...summary, clicked:false};
+              next.click();
+              return {...summary, clicked:true};
             }""")
-            if not clicked:
-                raise RuntimeError("Pagination state reported a next page but no clickable control remained: " + json.dumps(state))
+            visited_pages.append(str(action.get("current", "unknown")))
+            if not action.get("clicked"):
+                break
             try:
                 await page.wait_for_function(
                     """before => {
@@ -217,19 +170,36 @@ async def main():
         page=await browser.new_page()
         request_count = {"n": 0}
         def log_request(req):
-            if "products.pharmacyboardkenya.org/ppb_admin/" not in req.url:
+            if "products.pharmacyboardkenya.org/ppb_admin/xcrud/xcrud_ajax.php" not in req.url:
                 return
-            if req.method != "POST" and req.resource_type not in ("xhr", "fetch"):
+            if req.method != "POST":
                 return
             request_count["n"] += 1
-            if request_count["n"] <= 35:
-                body = req.post_data or ""
-                keys = re.findall(r"([^&=]+)=", body)
+            if request_count["n"] <= 12:
+                fields = {}
+                for key, value in parse_qsl(req.post_data or "", keep_blank_values=True):
+                    if key in ("xcrud[key]",):
+                        fields[key] = "[session-key-redacted]"
+                    else:
+                        fields[key] = value
                 print("PPB_REQUEST " + json.dumps({
                     "url":req.url,"method":req.method,"type":req.resource_type,
-                    "post_length":len(body),"post_keys":keys[:40]
+                    "fields":fields
                 }), flush=True)
+        async def log_response(resp):
+            if "products.pharmacyboardkenya.org/ppb_admin/xcrud/xcrud_ajax.php" not in resp.url:
+                return
+            if request_count["n"] <= 12:
+                try:
+                    body = await resp.text()
+                    print("PPB_RESPONSE " + json.dumps({
+                        "status":resp.status,"content_type":resp.headers.get("content-type"),
+                        "bytes":len(body),"preview":body[:900]
+                    }), flush=True)
+                except Exception as e:
+                    print("PPB_RESPONSE_READ_ERROR " + str(e), flush=True)
         page.on("request", log_request)
+        page.on("response", log_response)
         for name,url in REGISTERS.items():
             try: results.append(await extract(page,name,url))
             except Exception as e: results.append({"register":name,"source":url,"error":str(e),"complete":False})
