@@ -1,0 +1,17 @@
+/* Make the first-visit welcome screen scrollable.
+   The app shell sets body{overflow:hidden}, and .onboarding-screen only had
+   min-height:100dvh, so it grew taller than the viewport and was clipped
+   instead of scrolling. Give it a fixed viewport height and let it scroll. */
+.onboarding-screen{
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+.onboarding-content{
+  padding-bottom:calc(36px + env(safe-area-inset-bottom));
+}
