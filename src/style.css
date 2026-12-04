@@ -633,3 +633,14 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .registry-detail dd{margin:0;font-size:11px;line-height:1.4;text-align:right;overflow-wrap:anywhere}
 .registry-detail>p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line,rgba(7,59,67,.1))}
 .registry-category-heading{margin-top:28px}
+
+/* Verified PPB medicine imagery */
+.registry-verified-image{margin:18px 0 22px;padding:16px;background:#fff;border:1px solid #e3ebe5;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.registry-verified-image img{display:block;width:100%;max-width:220px;height:180px;object-fit:contain}
+.registry-verified-image small{font-size:10px;color:#72877d;text-align:center}
+.registry-image-pending{display:flex;align-items:center;gap:13px;margin:18px 0 22px;padding:14px;background:#f0f5ef;border:1px solid #e1ebe1;border-radius:8px}
+.registry-image-placeholder{width:54px;height:54px;flex:0 0 54px;border-radius:7px;background:#e0eee5;color:#347b70;display:grid;place-items:center}
+.registry-image-placeholder svg{width:25px;height:25px}
+.registry-image-pending>span:last-child{display:flex;flex-direction:column;gap:5px}
+.registry-image-pending b{font-size:12px;color:#254f49}
+.registry-image-pending small{font-size:10px;line-height:1.55;color:#788b81}
