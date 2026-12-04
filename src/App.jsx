@@ -43,7 +43,7 @@ function MedicineRegistrySearch(){
   let active=true;
   setVerifiedImage(null);
   if(!selected?.registration_number)return;
-  supabase.from("public_verified_medicine_images").select("image_url,source_name,source_url").eq("registration_number",selected.registration_number).maybeSingle().then(({data,error})=>{
+  supabase.from("public_verified_medicine_images").select("image_url,source_name,source_url").eq("registration_number",selected.registration_number).limit(1).maybeSingle().then(({data,error})=>{
    if(active&&!error)setVerifiedImage(data||null);
   });
   return()=>{active=false};
