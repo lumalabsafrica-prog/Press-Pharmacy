@@ -56,7 +56,7 @@ function MedicineRegistrySearch(){
  const dateLabel=value=>value?new Date(value+"T00:00:00").toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}):"Not listed";
  return <div className="registry-search">
   <label className="category-search"><Icon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search medicine, ingredient or PPB number" aria-label="Search PPB medicine register" autoComplete="off"/></label>
-  <p className="registry-search-note">Searches the PPB retained medicines register. These results are regulatory references, not confirmation of stock, price or sale availability.</p>
+  <p className="registry-search-note">Search by registered product name, active ingredient, PPB number or verified generic synonym (for example, acetaminophen for paracetamol). These are regulatory references, not confirmation of stock, price or sale availability.</p>
   {loading&&<p className="small-note" role="status">Searching the medicines register…</p>}
   {error&&<p className="registry-search-error" role="alert">{error}</p>}
   {!loading&&query.trim().length>=2&&!error&&<div className="registry-results" aria-live="polite">
