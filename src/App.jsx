@@ -38,6 +38,16 @@ function MedicineRegistrySearch(){
  const [selected,setSelected]=useState(null);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
+ const [verifiedImage,setVerifiedImage]=useState(null);
+ useEffect(()=>{
+  let active=true;
+  setVerifiedImage(null);
+  if(!selected?.registration_number)return;
+  supabase.from("public_verified_medicine_images").select("image_url,source_name,source_url").eq("registration_number",selected.registration_number).maybeSingle().then(({data,error})=>{
+   if(active&&!error)setVerifiedImage(data||null);
+  });
+  return()=>{active=false};
+ },[selected?.registration_number]);
  useEffect(()=>{
   const term=query.trim();
   setSelected(null);
@@ -66,6 +76,8 @@ function MedicineRegistrySearch(){
   </div>}
   {selected&&<article className="registry-detail">
    <div className="registry-detail-head"><span>PPB REGISTER REFERENCE</span><b>{selected.product_name}</b></div>
+   {verifiedImage&&<div className="registry-verified-image"><img src={verifiedImage.image_url} alt={selected.product_name+" medicine packaging"}/><small>Verified product image · Source: {verifiedImage.source_name}</small></div>}
+   {!verifiedImage&&<div className="registry-image-pending"><span className="registry-image-placeholder"><Icon name="pill"/></span><span><b>Product image being verified</b><small>We only display packaging images after matching them to the exact registered medicine.</small></span></div>}
    <dl><div><dt>Registration number</dt><dd>{selected.registration_number}</dd></div><div><dt>Active ingredient(s)</dt><dd>{(selected.active_ingredients||[]).join(", ")||"Not specified in source"}</dd></div><div><dt>Dosage form</dt><dd>{selected.dosage_form||"Not specified"}</dd></div><div><dt>Country of origin</dt><dd>{selected.country_of_origin||"Not specified"}</dd></div><div><dt>Authorization holder</dt><dd>{selected.marketing_authorization_holder||"Not specified"}</dd></div><div><dt>Registration / expiry</dt><dd>{dateLabel(selected.registered_at)} / {dateLabel(selected.expires_at)}</dd></div></dl>
    <p>Listed in the PPB retained-register snapshot dated {selected.source_snapshot_at?new Date(selected.source_snapshot_at).toLocaleDateString("en-KE"):"3 Dec 2026"}. This entry does not establish current stock, current regulatory status, price, or suitability for an individual.</p>
   </article>}
