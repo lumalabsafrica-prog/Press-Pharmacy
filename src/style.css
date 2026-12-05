@@ -644,3 +644,29 @@ body{padding:0!important;min-width:320px;overflow:hidden;background:#f8f8f4}
 .registry-image-pending>span:last-child{display:flex;flex-direction:column;gap:5px}
 .registry-image-pending b{font-size:12px;color:#254f49}
 .registry-image-pending small{font-size:10px;line-height:1.55;color:#788b81}
+
+
+/* Per-medicine checkout gate validation */
+.checkout-gates{margin:18px 0;padding:15px;border:1px solid #dce9e3;border-radius:16px;background:#f7fbf8}
+.checkout-gates-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.checkout-gates-heading>span{font-size:8px;letter-spacing:.13em;font-weight:800;color:#4e9384}
+.checkout-gates-heading>b{font-size:10px;color:#315c58;text-align:right}
+.checkout-medicine-gates{padding:13px 0;border-top:1px solid #e1ebe5}
+.checkout-medicine-gates h3{font-size:13px;color:#174b48;margin:0 0 9px}
+.checkout-check-row{display:flex;align-items:center;gap:9px;padding:8px 0}
+.checkout-check-icon{width:20px;height:20px;flex:0 0 20px;display:grid;place-items:center;border-radius:50%;font-size:11px;font-weight:800}
+.checkout-check-icon.pass{background:#dff2e8;color:#16805f}
+.checkout-check-icon.blocked{background:#fff0df;color:#a76825}
+.checkout-check-row>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.checkout-check-row b{font-size:10px;color:#315c58}
+.checkout-check-row small{font-size:9px;line-height:1.4;color:#82958c}
+.checkout-check-row strong{font-size:8px;text-transform:uppercase;letter-spacing:.05em;color:#a76825}
+.checkout-check-row .pass+span+strong{color:#16805f}
+.checkout-block-reason{margin:8px 0 0;padding:9px 10px;border-radius:9px;background:#fff3e7;color:#905d2c;font-size:9px;line-height:1.5}
+.checkout-gates-note{margin:12px 0 0;padding-top:10px;border-top:1px solid #e1ebe5;font-size:9px;line-height:1.55;color:#82958c}
+.theme-dark .checkout-gates{background:#192e30;border-color:#304747}
+.theme-dark .checkout-gates-heading>b,.theme-dark .checkout-medicine-gates h3,.theme-dark .checkout-check-row b{color:#d8e9df}
+.theme-dark .checkout-check-row small,.theme-dark .checkout-gates-note{color:#a0b5aa}
+.theme-dark .checkout-medicine-gates{border-color:#304747}
+.theme-dark .checkout-block-reason{background:#392e22;color:#e4bd8c}
+@media(max-width:650px){.checkout-gates{padding:12px}.checkout-gates-heading{align-items:flex-start;flex-direction:column;gap:5px}.checkout-check-row{gap:7px}.checkout-check-row strong{font-size:7px}}
