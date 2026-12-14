@@ -195,5 +195,12 @@ function ConsumerApp(){
 }
 
 export default function App(){
- return window.location.pathname.startsWith("/seller")?<SellerApp/>:<ConsumerApp/>;
+ const onSellerPath = window.location.pathname.startsWith("/seller");
+ const hasAuthCallback = /(?:access_token=|error=|type=magiclink)/i.test(window.location.hash);
+ let sellerCallback = false;
+ try { sellerCallback = localStorage.getItem("press-care-auth-portal") === "seller" && hasAuthCallback; } catch {}
+ if (sellerCallback && !onSellerPath) {
+  window.history.replaceState(null, "", `/seller${window.location.search}${window.location.hash}`);
+ }
+ return onSellerPath || sellerCallback ? <SellerApp/> : <ConsumerApp/>;
 }

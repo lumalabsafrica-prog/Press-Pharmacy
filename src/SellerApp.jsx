@@ -36,8 +36,8 @@ export default function SellerApp() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: result }) => { setSession(result.session); setAuthReady(true); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, value) => setSession(value));
+    supabase.auth.getSession().then(({ data: result }) => { setSession(result.session); setAuthReady(true); if (result.session) { try { localStorage.removeItem("press-care-auth-portal"); } catch {} } });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, value) => { setSession(value); if (value) { try { localStorage.removeItem("press-care-auth-portal"); } catch {} } });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -79,7 +79,9 @@ export default function SellerApp() {
 
   async function signIn(event) {
     event.preventDefault(); setBusy(true); setNotice(""); setError("");
+    try { localStorage.setItem("press-care-auth-portal", "seller"); } catch {}
     const { error: authError } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/seller`, shouldCreateUser: false } });
+    if (authError) { try { localStorage.removeItem("press-care-auth-portal"); } catch {} }
     setBusy(false); setNotice(authError ? "Unable to send sign-in link. Check the email and try again." : "Check your inbox for a secure sign-in link.");
   }
   async function saveChanges(event) {
