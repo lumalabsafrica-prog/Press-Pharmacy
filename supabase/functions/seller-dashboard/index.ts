@@ -58,7 +58,25 @@ Deno.serve(async (request) => {
       ]);
       if (productResult.error) throw productResult.error;
       if (orderResult.error) throw orderResult.error;
-      return json({ has_access: true, pharmacy, member_role: memberRole, pharmacies: memberships?.map((item) => item.pharmacies) || [], products: productResult.data || [], orders: orderResult.data || [] });
+      const orderIds = (orderResult.data || []).map((order) => order.id);
+      const registryIds = [...new Set((productResult.data || []).map((item) => item.medicine_registry_id).filter(Boolean))];
+      const [paymentResult, eventResult, registryResult] = await Promise.all([
+        orderIds.length ? db.from("payments").select("id,order_id,provider,status,amount_kes,phone,mpesa_receipt_number,created_at,updated_at").in("order_id", orderIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+        orderIds.length ? db.from("order_status_events").select("id,order_id,from_status,to_status,note,created_at").in("order_id", orderIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [], error: null }),
+        registryIds.length ? db.from("medicine_registry").select("id,registration_number,regulatory_status,register_view,expires_at,source_snapshot_at,source_url").in("id", registryIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (paymentResult.error) throw paymentResult.error;
+      if (eventResult.error) throw eventResult.error;
+      if (registryResult.error) throw registryResult.error;
+      const payments = paymentResult.data || [];
+      const eventsByOrder = new Map<string, unknown[]>();
+      for (const event of eventResult.data || []) eventsByOrder.set(event.order_id, [...(eventsByOrder.get(event.order_id) || []), event]);
+      const paymentByOrder = new Map<string, unknown>();
+      for (const payment of payments) if (!paymentByOrder.has(payment.order_id)) paymentByOrder.set(payment.order_id, payment);
+      const registryById = new Map((registryResult.data || []).map((row) => [row.id, row]));
+      const products = (productResult.data || []).map((item) => ({ ...item, registry: registryById.get(item.medicine_registry_id) || null }));
+      const orders = (orderResult.data || []).map((order) => ({ ...order, payment: paymentByOrder.get(order.id) || null, timeline: eventsByOrder.get(order.id) || [] }));
+      return json({ has_access: true, pharmacy, member_role: memberRole, pharmacies: memberships?.map((item) => item.pharmacies) || [], products, orders, payments });
     }
 
     if (!pharmacyId || !pharmacy) return json({ error: "Your account is not assigned to a pharmacy." }, 403);
@@ -85,7 +103,7 @@ Deno.serve(async (request) => {
       if (!medicine) return json({ error: "That medicine could not be found in the public register." }, 404);
       const { data: created, error: createError } = await db.from("products").insert({
         pharmacy_id: pharmacyId, medicine_registry_id: medicine.id, name: medicine.product_name,
-        description: [medicine.strength, medicine.dosage_form, medicine.active_ingredients?.join(", ")].filter(Boolean).join(" · ") || null,
+        description: typeof body.description === "string" && body.description.trim() ? body.description.trim().slice(0, 1000) : [medicine.strength, medicine.dosage_form, medicine.active_ingredients?.join(", ")].filter(Boolean).join(" · ") || null,
         category: typeof body.category === "string" ? body.category.trim().slice(0, 60) || "Medicine" : "Medicine",
         sku, price_kes: price, stock_quantity: quantity,
         stock_status: quantity > 0 ? "pharmacy_confirmed" : "out_of_stock",
@@ -105,11 +123,24 @@ Deno.serve(async (request) => {
       if (memberRole === "manager" || isAdmin) {
         if (Number.isFinite(Number(body.price_kes)) && Number(body.price_kes) >= 0) updates.price_kes = Number(body.price_kes);
         if (typeof body.is_active === "boolean") updates.is_active = body.is_active;
+        if (typeof body.name === "string" && body.name.trim()) updates.name = body.name.trim().slice(0, 180);
+        if (typeof body.description === "string") updates.description = body.description.trim().slice(0, 1000) || null;
+        if (typeof body.category === "string") updates.category = body.category.trim().slice(0, 60) || null;
+        if (typeof body.sku === "string" && body.sku.trim()) updates.sku = body.sku.trim().slice(0, 100);
       }
       if (!Object.keys(updates).length) return json({ error: "No valid product changes were provided." }, 400);
       updates.updated_at = new Date().toISOString();
       const { error: updateError } = await db.from("products").update(updates).eq("id", product.id).eq("pharmacy_id", pharmacyId);
       if (updateError) throw updateError;
+      return json({ success: true });
+    }
+
+    if (body.action === "save-order-note") {
+      if (typeof body.order_id !== "string" || typeof body.note !== "string") return json({ error: "Order and note are required." }, 400);
+      const note = body.note.trim().slice(0, 1000);
+      const { data: updated, error: noteError } = await db.from("orders").update({ pharmacy_note: note || null, updated_at: new Date().toISOString() }).eq("id", body.order_id).eq("pharmacy_id", pharmacyId).select("id").maybeSingle();
+      if (noteError) throw noteError;
+      if (!updated) return json({ error: "Order not found for this pharmacy." }, 404);
       return json({ success: true });
     }
 
